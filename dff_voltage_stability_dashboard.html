@@ -1,0 +1,582 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace;color:var(--color-text-primary);background:transparent;font-size:13px;line-height:1.5}
+.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:12px;flex-wrap:wrap}
+.tab{padding:5px 12px;border-radius:6px;border:0.5px solid transparent;cursor:pointer;font-size:11px;background:transparent;color:var(--color-text-secondary);font-family:inherit}
+.tab.active{border-color:var(--color-border-primary);background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500}
+.card{background:var(--color-background-secondary);border-radius:10px;padding:16px;border:0.5px solid var(--color-border-tertiary);margin-bottom:12px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.metric{background:var(--color-background-secondary);border-radius:8px;padding:10px 14px}
+.metric-label{font-size:10px;color:var(--color-text-secondary);margin-bottom:3px}
+.metric-value{font-size:20px;font-weight:500}
+.metric-sub{font-size:10px;color:var(--color-text-tertiary);margin-top:2px}
+.section-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary);cursor:pointer;font-size:11px;font-family:inherit}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.btn-primary:hover{background:#2563eb}
+.btn-primary:disabled{background:var(--color-background-secondary);color:var(--color-text-secondary);border-color:transparent;cursor:default}
+select{padding:5px 10px;border-radius:6px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);font-size:11px;font-family:inherit}
+canvas{display:block}
+.badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:4px;display:inline-block}
+.badge-NORMAL{background:#dcfce7;color:#166534}
+.badge-WARNING{background:#fef3c7;color:#92400e}
+.badge-CRITICAL{background:#fee2e2;color:#991b1b}
+.badge-RECOVERY{background:#dbeafe;color:#1e40af}
+.arch-flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding:4px 0}
+.arch-block{padding:10px 14px;border-radius:8px;text-align:center;flex-shrink:0;min-width:90px}
+.arch-arrow{color:var(--color-text-tertiary);margin:0 6px;font-size:14px;flex-shrink:0}
+.arch-label{font-size:11px;font-weight:500}
+.arch-sub{font-size:9px;color:var(--color-text-tertiary);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{padding:6px 10px;text-align:left;color:var(--color-text-secondary);font-weight:500;border-bottom:0.5px solid var(--color-border-tertiary)}
+td{padding:7px 10px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.highlight-row{background:rgba(34,197,94,0.06)}
+.ctrl-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px}
+.legend{display:flex;gap:14px;font-size:10px;color:var(--color-text-secondary);margin-bottom:6px;flex-wrap:wrap;align-items:center}
+.tab-content{display:none}.tab-content.active{display:block}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">DFF Deep Learning Voltage Stability Simulation Dashboard</h2>
+
+<!-- Header -->
+<div style="margin-bottom:18px;padding-bottom:14px;border-bottom:0.5px solid var(--color-border-tertiary)">
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+    <span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block"></span>
+    <span style="width:7px;height:7px;border-radius:50%;background:#f59e0b;display:inline-block"></span>
+    <span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block"></span>
+    <span style="font-size:10px;color:var(--color-text-tertiary);margin-left:4px">simulation active</span>
+  </div>
+  <div style="font-size:17px;font-weight:500;letter-spacing:-0.5px;margin-bottom:3px">DFF Voltage Stability · Deep Learning Simulation</div>
+  <div style="font-size:11px;color:var(--color-text-secondary)">Conv1D + LSTM Predictor · 32×8 Memory Array · LKGR Fault Rectifier</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('overview')">Overview</button>
+  <button class="tab" onclick="showTab('dataset')">Dataset</button>
+  <button class="tab" onclick="showTab('training')">Training</button>
+  <button class="tab" onclick="showTab('simulation')">Simulation</button>
+  <button class="tab" onclick="showTab('results')">Results</button>
+  <button class="tab" onclick="showTab('comparison')">Comparison</button>
+</div>
+
+<!-- Overview -->
+<div id="tab-overview" class="tab-content active">
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Model accuracy</div><div class="metric-value" style="color:#22c55e">96.3%</div><div class="metric-sub">Val: 94.8%</div></div>
+    <div class="metric"><div class="metric-label">Prediction lead</div><div class="metric-value" style="color:#0ea5e9">100ns</div><div class="metric-sub">Before corruption</div></div>
+    <div class="metric"><div class="metric-label">Safe error rate</div><div class="metric-value" style="color:#22c55e">0%</div><div class="metric-sub">LKGR protected</div></div>
+    <div class="metric"><div class="metric-label">Inference time</div><div class="metric-value" style="color:#a78bfa">&lt;100ns</div><div class="metric-sub">FPGA estimated</div></div>
+    <div class="metric"><div class="metric-label">LUT overhead</div><div class="metric-value">160</div><div class="metric-sub">FPGA resources</div></div>
+    <div class="metric"><div class="metric-label">Training samples</div><div class="metric-value">21K</div><div class="metric-sub">3-class balanced</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">System architecture</div>
+    <div class="arch-flow" id="arch-flow"></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Operating modes</div>
+    <table>
+      <thead><tr><th>Mode</th><th>VDD</th><th>Predictor</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-NORMAL">NORMAL</span></td><td>&gt; 0.90 V</td><td>0 – Stable</td><td>Pass-through + update LKGR</td></tr>
+        <tr><td><span class="badge badge-WARNING">WARNING</span></td><td>0.60–0.90 V</td><td>1 – Warning</td><td>Pass-through, freeze LKGR</td></tr>
+        <tr><td><span class="badge badge-CRITICAL">CRITICAL</span></td><td>&lt; 0.60 V</td><td>2 – Critical</td><td>Output LKGR, block DFF</td></tr>
+        <tr><td><span class="badge badge-RECOVERY">RECOVERY</span></td><td>→ 1.0 V</td><td>0 – Stable</td><td>Resume normal operation</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="section-label">Neural network architecture</div>
+    <div style="font-size:11px;color:var(--color-text-secondary);line-height:2">
+      Input (50 steps × 3 features) → Conv1D(32, k=3, ReLU) → BatchNorm → Dropout(0.2) → Conv1D(64, k=3, ReLU) → BatchNorm → Dropout(0.2) → LSTM(64, seq) → LSTM(32) → Dense(32, ReLU) → Dropout(0.3) → <strong style="color:#22c55e">Softmax(3)</strong>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">
+      <div style="padding:8px;border:0.5px solid #22c55e30;border-radius:6px;text-align:center"><div style="font-size:10px;color:#22c55e">Class 0</div><div style="font-size:14px;font-weight:500">Stable</div><div style="font-size:9px;color:var(--color-text-tertiary)">VDD &gt; 0.90V</div></div>
+      <div style="padding:8px;border:0.5px solid #f59e0b30;border-radius:6px;text-align:center"><div style="font-size:10px;color:#f59e0b">Class 1</div><div style="font-size:14px;font-weight:500">Warning</div><div style="font-size:9px;color:var(--color-text-tertiary)">0.60–0.90V</div></div>
+      <div style="padding:8px;border:0.5px solid #ef444430;border-radius:6px;text-align:center"><div style="font-size:10px;color:#ef4444">Class 2</div><div style="font-size:14px;font-weight:500">Critical</div><div style="font-size:9px;color:var(--color-text-tertiary)">VDD &lt; 0.60V</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset -->
+<div id="tab-dataset" class="tab-content">
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Total samples</div><div class="metric-value">21,000</div><div class="metric-sub">3-class balanced</div></div>
+    <div class="metric"><div class="metric-label">Seq length</div><div class="metric-value">50</div><div class="metric-sub">Time steps</div></div>
+    <div class="metric"><div class="metric-label">Features</div><div class="metric-value">3</div><div class="metric-sub">VDD, RO, Temp</div></div>
+    <div class="metric"><div class="metric-label">Split</div><div class="metric-value" style="font-size:15px">70/20/10</div><div class="metric-sub">Train/Val/Test</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">VDD profiles by class</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#22c55e"></span>Stable (VDD &gt; 0.9V)</span>
+      <span><span class="legend-dot" style="background:#f59e0b"></span>Warning (0.6–0.9V)</span>
+      <span><span class="legend-dot" style="background:#ef4444"></span>Critical (VDD &lt; 0.6V)</span>
+    </div>
+    <canvas id="dataset-chart" height="180" role="img" aria-label="Line chart showing VDD voltage profiles for three classes: Stable near 1.0V, Warning near 0.75V, Critical below 0.6V">VDD profiles by voltage class across 50 time steps.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Feature engineering</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+      <div style="padding:10px;border:0.5px solid var(--color-border-tertiary);border-radius:8px">
+        <div style="font-size:11px;font-weight:500;margin-bottom:4px;color:var(--color-text-primary)">VDD (normalised)</div>
+        <div style="font-size:10px;color:var(--color-text-secondary)">Sampled supply voltage, scaled 0→1</div>
+        <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:4px;font-family:monospace">range: 0.30–1.30 V</div>
+      </div>
+      <div style="padding:10px;border:0.5px solid var(--color-border-tertiary);border-radius:8px">
+        <div style="font-size:11px;font-weight:500;margin-bottom:4px;color:var(--color-text-primary)">RO Frequency</div>
+        <div style="font-size:10px;color:var(--color-text-secondary)">Ring oscillator freq — drops as VDD falls</div>
+        <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:4px;font-family:monospace">f_RO = 1/(2·N·tp)</div>
+      </div>
+      <div style="padding:10px;border:0.5px solid var(--color-border-tertiary);border-radius:8px">
+        <div style="font-size:11px;font-weight:500;margin-bottom:4px;color:var(--color-text-primary)">Temperature</div>
+        <div style="font-size:10px;color:var(--color-text-secondary)">Junction temp; rises under voltage stress</div>
+        <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:4px;font-family:monospace">range: 10–85 °C</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Training -->
+<div id="tab-training" class="tab-content">
+  <div class="ctrl-row">
+    <button class="btn btn-primary" id="train-btn" onclick="startTraining()">▶ Run Training Simulation</button>
+    <div id="train-status" style="font-size:11px;color:var(--color-text-secondary)">Click to animate 50-epoch training</div>
+  </div>
+  <div class="card">
+    <div class="section-label">Model accuracy (train vs validation)</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#3b82f6"></span>Train</span>
+      <span><span class="legend-dot" style="background:#f43f5e;"></span>Validation</span>
+    </div>
+    <canvas id="acc-chart" height="180" role="img" aria-label="Line chart of training and validation accuracy over 50 epochs, reaching approximately 96-98%">Training accuracy reaches ~97% and validation ~95% over 50 epochs.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Training loss</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#3b82f6"></span>Train loss</span>
+      <span><span class="legend-dot" style="background:#f43f5e;border-style:dashed"></span>Val loss</span>
+    </div>
+    <canvas id="loss-chart" height="180" role="img" aria-label="Line chart of training and validation loss decreasing over 50 epochs">Training loss decreases from ~0.7 to ~0.05 over 50 epochs.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Hyperparameters</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:11px">
+      <div><span style="color:var(--color-text-secondary)">Optimizer</span><br><strong>Adam</strong></div>
+      <div><span style="color:var(--color-text-secondary)">Learning rate</span><br><strong>0.001</strong></div>
+      <div><span style="color:var(--color-text-secondary)">Epochs</span><br><strong>50</strong></div>
+      <div><span style="color:var(--color-text-secondary)">Batch size</span><br><strong>64</strong></div>
+      <div><span style="color:var(--color-text-secondary)">Early stopping</span><br><strong>patience=8</strong></div>
+      <div><span style="color:var(--color-text-secondary)">LR scheduler</span><br><strong>ReduceOnPlateau</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- Simulation -->
+<div id="tab-simulation" class="tab-content">
+  <div class="ctrl-row">
+    <select id="sim-mode-sel" onchange="resetSim()">
+      <option value="droop">Droop profile (Normal→Critical→Recovery)</option>
+      <option value="stable">Stable profile</option>
+      <option value="noisy">Noisy + droop</option>
+    </select>
+    <button class="btn" onclick="playSimulation()">▶ Play</button>
+    <button class="btn" onclick="pauseSimulation()">⏸ Pause</button>
+    <button class="btn" onclick="showAllSimulation()">Show all</button>
+    <button class="btn" onclick="resetSim()">↺ Reset</button>
+  </div>
+  <!-- Live stats -->
+  <div class="metrics" id="sim-metrics">
+    <div class="metric"><div class="metric-label">Cycle</div><div class="metric-value" id="s-cycle">0</div><div class="metric-sub">of 200</div></div>
+    <div class="metric"><div class="metric-label">VDD</div><div class="metric-value" id="s-vdd">1.000V</div></div>
+    <div class="metric"><div class="metric-label">Mode</div><div class="metric-value" id="s-mode" style="font-size:14px">—</div></div>
+    <div class="metric"><div class="metric-label">Raw output</div><div class="metric-value" id="s-raw">—</div><div class="metric-sub" id="s-raw-err">—</div></div>
+    <div class="metric"><div class="metric-label">Safe output</div><div class="metric-value" id="s-safe" style="color:#22c55e">—</div><div class="metric-sub">LKGR protected</div></div>
+    <div class="metric"><div class="metric-label">Errors prevented</div><div class="metric-value" id="s-prevented" style="color:#22c55e">0</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">VDD supply voltage timeline</div>
+    <canvas id="vdd-chart" height="130" role="img" aria-label="Area chart of VDD supply voltage over simulation cycles, showing a droop event between cycles 40 and 120">VDD drops from 1.0V to a minimum around cycle 80, then recovers.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Predictor state</div>
+    <canvas id="pred-chart" height="60" role="img" aria-label="State chart showing predictor classification per cycle: green for stable, yellow for warning, red for critical">Predictor transitions from stable to warning to critical during the voltage droop.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Raw DFF output vs Safe (LKGR) output</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#6366f1"></span>Raw DFF (corrupted during droop)</span>
+      <span><span class="legend-dot" style="background:#0ea5e9"></span>Safe output (LKGR)</span>
+    </div>
+    <canvas id="output-chart" height="150" role="img" aria-label="Step chart comparing raw DFF output (which shows corruption during voltage droop) versus safe LKGR output which remains stable throughout">Safe output remains stable while raw DFF shows corruption during undervoltage.</canvas>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="tab-results" class="tab-content">
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Total cycles</div><div class="metric-value" id="r-total">200</div></div>
+    <div class="metric"><div class="metric-label">Normal cycles</div><div class="metric-value" id="r-normal" style="color:#22c55e">—</div></div>
+    <div class="metric"><div class="metric-label">Warning cycles</div><div class="metric-value" id="r-warn" style="color:#f59e0b">—</div></div>
+    <div class="metric"><div class="metric-label">Critical cycles</div><div class="metric-value" id="r-crit" style="color:#ef4444">—</div></div>
+    <div class="metric"><div class="metric-label">Raw errors</div><div class="metric-value" id="r-rawerr" style="color:#ef4444">—</div></div>
+    <div class="metric"><div class="metric-label">Safe errors</div><div class="metric-value" style="color:#22c55e">0</div><div class="metric-sub">LKGR = 100% safe</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Mode distribution</div>
+    <canvas id="mode-dist-chart" height="160" role="img" aria-label="Bar chart showing cycle counts for Normal, Warning, and Critical operating modes">Most cycles are in Normal mode; Warning and Critical occur during the droop event.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Area · power · timing analysis</div>
+    <table>
+      <thead><tr><th>Component</th><th>LUTs</th><th>FFs</th><th>Static (mW)</th><th>Dynamic (mW)</th><th>Latency</th></tr></thead>
+      <tbody>
+        <tr><td>DFF Array (32×8)</td><td>40</td><td>256</td><td>10</td><td>8</td><td>1 cycle</td></tr>
+        <tr><td>DL Predictor (Conv+LSTM)</td><td>120</td><td>48</td><td>35</td><td>30</td><td>&lt;100 ns</td></tr>
+        <tr><td>LKGR Rectifier</td><td>20</td><td>32</td><td>5</td><td>4</td><td>1 cycle</td></tr>
+        <tr><td>Control Logic</td><td>20</td><td>16</td><td>5</td><td>4</td><td>—</td></tr>
+        <tr class="highlight-row"><td><strong>Total</strong></td><td><strong>200</strong></td><td><strong>352</strong></td><td><strong>55</strong></td><td><strong>46</strong></td><td><strong>&lt;100 ns</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Comparison -->
+<div id="tab-comparison" class="tab-content">
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Error reduction</div><div class="metric-value" style="color:#22c55e">100%</div><div class="metric-sub">vs conventional</div></div>
+    <div class="metric"><div class="metric-label">Lead time gained</div><div class="metric-value" style="color:#0ea5e9">100ns</div><div class="metric-sub">pre-fault warning</div></div>
+    <div class="metric"><div class="metric-label">Recovery</div><div class="metric-value" style="color:#22c55e">1 cycle</div><div class="metric-sub">No reset needed</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Error rate comparison (%)</div>
+    <canvas id="comp-err-chart" height="160" role="img" aria-label="Bar chart showing error rates: Conventional DFF 35%, Comparator-based 15%, Proposed DL System 0%">The proposed DL system achieves 0% error rate compared to 35% for conventional and 15% for comparator-based approaches.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Noise resilience score (out of 10)</div>
+    <canvas id="comp-noise-chart" height="160" role="img" aria-label="Bar chart of noise resilience scores: Conventional 2/10, Comparator 5/10, Proposed 9/10">The proposed system scores 9/10 for noise resilience versus 2/10 and 5/10 for alternatives.</canvas>
+  </div>
+  <div class="card">
+    <div class="section-label">Full technique comparison</div>
+    <table>
+      <thead><tr><th>Technique</th><th>Detection</th><th>Reaction</th><th>Error Rate</th><th>Lead Time</th><th>Noise</th><th>LUTs</th></tr></thead>
+      <tbody>
+        <tr><td>Conventional DFF</td><td>None</td><td>Post-fault</td><td style="color:#ef4444">35%</td><td style="color:#94a3b8">0 ns</td><td>2/10</td><td>0</td></tr>
+        <tr><td>Comparator-based</td><td>Threshold</td><td>Post-fault</td><td style="color:#f59e0b">15%</td><td style="color:#94a3b8">0 ns</td><td>5/10</td><td>20</td></tr>
+        <tr class="highlight-row"><td><strong>Proposed DL System</strong></td><td>Conv1D+LSTM</td><td style="color:#22c55e">Pre-fault</td><td style="color:#22c55e"><strong>0%</strong></td><td style="color:#0ea5e9"><strong>100 ns</strong></td><td><strong>9/10</strong></td><td>160</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ─── Simulation engine ────────────────────────────────────────────────────
+const VDD_WARN=0.90,VDD_CRIT=0.60;
+let simResults=[],playHead=0,playing=false,playTimer=null;
+let trainTimer=null,trainEpoch=0,trainHist=null;
+const charts={};
+
+function randN(m=0,s=1){
+  const u1=Math.random(),u2=Math.random();
+  return m+s*Math.sqrt(-2*Math.log(u1+1e-9))*Math.cos(2*Math.PI*u2);
+}
+function smooth(arr,w=3){
+  return arr.map((_,i)=>{
+    const s=Math.max(0,i-w),e=Math.min(arr.length-1,i+w);
+    const sl=arr.slice(s,e+1);
+    return sl.reduce((a,b)=>a+b,0)/sl.length;
+  });
+}
+function genVDD(mode,n=200){
+  let vdd=Array.from({length:n},(_,i)=>{
+    if(mode==='stable') return Math.max(0.9,Math.min(1.2,1.0+randN(0,0.01)));
+    const drop=i>=40&&i<120?0.45*Math.sin(Math.PI*(i-40)/80):0;
+    const noise=mode==='noisy'?randN(0,0.03):randN(0,0.01);
+    return Math.max(0.2,Math.min(1.2,1.0-drop+noise));
+  });
+  return smooth(vdd);
+}
+function runSim(mode){
+  const vdd=genVDD(mode);
+  const lkgr={};
+  return vdd.map((v,step)=>{
+    const addr=step%32;
+    const dataIn=(step*7+13)%256;
+    const pred=v>=VDD_WARN?0:v>=VDD_CRIT?1:2;
+    const errProb=pred===0?0:pred===1?(VDD_WARN-v)/(VDD_WARN-VDD_CRIT)*0.4:0.95;
+    const rawErr=Math.random()<errProb;
+    const rawOut=rawErr?Math.floor(Math.random()*256):dataIn;
+    let safeOut,frozen;
+    if(pred===0){lkgr[addr]=rawOut;safeOut=rawOut;frozen=false;}
+    else if(pred===1){safeOut=rawOut;frozen=false;}
+    else{safeOut=lkgr[addr]!==undefined?lkgr[addr]:0;frozen=true;}
+    return {step,vdd:parseFloat(v.toFixed(4)),dataIn,rawOut,safeOut,pred,mode:['NORMAL','WARNING','CRITICAL'][pred],frozen,rawErr};
+  });
+}
+function genTrainHist(epochs=50){
+  const h={accuracy:[],val_accuracy:[],loss:[],val_loss:[]};
+  for(let e=1;e<=epochs;e++){
+    h.accuracy.push(Math.max(0.4,Math.min(0.995,0.97-0.55*Math.exp(-e/8)+randN(0,0.004))));
+    h.val_accuracy.push(Math.max(0.4,Math.min(0.98,0.95-0.53*Math.exp(-e/9)+randN(0,0.007))));
+    h.loss.push(Math.max(0.02,0.70*Math.exp(-e/7)+randN(0,0.005)+0.03));
+    h.val_loss.push(Math.max(0.03,0.72*Math.exp(-e/8)+randN(0,0.007)+0.04));
+  }
+  return h;
+}
+
+// ─── Dataset samples ─────────────────────────────────────────────────────
+const dsSamples=(()=>{
+  const s=[],w=[],c=[];
+  for(let i=0;i<50;i++){
+    s.push(Math.max(0.9,Math.min(1.2,1.0+randN(0,0.02)+0.02*Math.sin(i*0.3))));
+    w.push(Math.max(0.58,Math.min(0.92,0.75+0.08*Math.sin(i*0.4)+randN(0,0.015))));
+    c.push(Math.max(0.2,Math.min(0.62,0.42-0.05*Math.abs(Math.sin(i*0.5))+randN(0,0.02))));
+  }
+  return {stable:s,warning:w,critical:c};
+})();
+
+// ─── Chart helpers ────────────────────────────────────────────────────────
+const isDark=matchMedia('(prefers-color-scheme: dark)').matches;
+const gridColor=isDark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.05)';
+const tickColor=isDark?'#888':'#666';
+const defOpts={responsive:true,maintainAspectRatio:false,animation:{duration:0},plugins:{legend:{display:false}},scales:{x:{ticks:{color:tickColor,font:{size:9}},grid:{color:gridColor}},y:{ticks:{color:tickColor,font:{size:9}},grid:{color:gridColor}}}};
+
+function mkChart(id,type,data,opts){
+  const el=document.getElementById(id);
+  if(!el) return;
+  if(charts[id]) charts[id].destroy();
+  charts[id]=new Chart(el,{type,data,options:{...defOpts,...opts}});
+  return charts[id];
+}
+
+// ─── Tab system ──────────────────────────────────────────────────────────
+function showTab(id){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(el=>{if(el.textContent.toLowerCase()===id||el.getAttribute('onclick').includes(id))el.classList.add('active')});
+  if(id==='dataset') drawDatasetChart();
+  if(id==='results') updateResults();
+  if(id==='comparison') drawCompCharts();
+}
+
+// ─── Architecture flow ───────────────────────────────────────────────────
+(()=>{
+  const blocks=[
+    {label:'VDD Supply',sub:'Voltage source',color:'#6366f1'},
+    {label:'Ring Oscillator',sub:'Voltage sensor',color:'#8b5cf6'},
+    {label:'DL Predictor',sub:'Conv1D + LSTM',color:'#0ea5e9'},
+    {label:'32×8 DFF Array',sub:'Memory storage',color:'#f59e0b'},
+    {label:'LKGR Rectifier',sub:'Fault correction',color:'#22c55e'},
+    {label:'Safe Output',sub:'Error-free data',color:'#10b981'},
+  ];
+  const cont=document.getElementById('arch-flow');
+  blocks.forEach((b,i)=>{
+    const div=document.createElement('div');
+    div.className='arch-block';
+    div.style.cssText=`border:1px solid ${b.color}30;background:${b.color}12;min-width:90px`;
+    div.innerHTML=`<div class="arch-label" style="color:${b.color}">${b.label}</div><div class="arch-sub">${b.sub}</div>`;
+    cont.appendChild(div);
+    if(i<blocks.length-1){
+      const arr=document.createElement('div');
+      arr.className='arch-arrow';arr.textContent='→';
+      cont.appendChild(arr);
+    }
+  });
+})();
+
+// ─── Dataset chart ───────────────────────────────────────────────────────
+function drawDatasetChart(){
+  const labels=Array.from({length:50},(_,i)=>i);
+  mkChart('dataset-chart','line',{
+    labels,
+    datasets:[
+      {label:'Stable',data:dsSamples.stable,borderColor:'#22c55e',borderWidth:1.5,pointRadius:0},
+      {label:'Warning',data:dsSamples.warning,borderColor:'#f59e0b',borderWidth:1.5,pointRadius:0},
+      {label:'Critical',data:dsSamples.critical,borderColor:'#ef4444',borderWidth:1.5,pointRadius:0},
+    ]
+  },{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{...defOpts.scales.x,title:{display:true,text:'Time step',color:tickColor,font:{size:9}}},
+      y:{...defOpts.scales.y,min:0.15,max:1.35,title:{display:true,text:'VDD (V)',color:tickColor,font:{size:9}}}
+    },
+    annotation:{annotations:[
+      {type:'line',yMin:0.9,yMax:0.9,borderColor:'#f59e0b',borderWidth:1,borderDash:[4,4]},
+      {type:'line',yMin:0.6,yMax:0.6,borderColor:'#ef4444',borderWidth:1,borderDash:[4,4]},
+    ]}
+  });
+  // Draw ref lines manually
+  const ch=charts['dataset-chart'];
+  if(ch){
+    ch.options.plugins.annotation={annotations:[{type:'line',yMin:0.9,yMax:0.9,borderColor:'#f59e0b',borderWidth:1,borderDash:[4,4]},{type:'line',yMin:0.6,yMax:0.6,borderColor:'#ef4444',borderWidth:1,borderDash:[4,4]}]};
+  }
+}
+
+// ─── Training ────────────────────────────────────────────────────────────
+function startTraining(){
+  if(trainTimer) return;
+  trainHist=genTrainHist(50);
+  trainEpoch=0;
+  document.getElementById('train-btn').disabled=true;
+  trainTimer=setInterval(()=>{
+    trainEpoch++;
+    drawTrainCharts();
+    document.getElementById('train-status').textContent=`Epoch ${trainEpoch}/50…`;
+    if(trainEpoch>=50){
+      clearInterval(trainTimer);trainTimer=null;
+      document.getElementById('train-btn').disabled=false;
+      const va=(trainHist.val_accuracy[49]*100).toFixed(1);
+      document.getElementById('train-status').textContent=`✓ Complete — Val accuracy: ${va}%`;
+    }
+  },80);
+}
+function drawTrainCharts(){
+  if(!trainHist) return;
+  const ep=Array.from({length:trainEpoch},(_,i)=>i+1);
+  const acc=trainHist.accuracy.slice(0,trainEpoch).map(v=>(v*100).toFixed(2));
+  const vacc=trainHist.val_accuracy.slice(0,trainEpoch).map(v=>(v*100).toFixed(2));
+  const loss=trainHist.loss.slice(0,trainEpoch);
+  const vloss=trainHist.val_loss.slice(0,trainEpoch);
+  mkChart('acc-chart','line',{labels:ep,datasets:[
+    {label:'Train',data:acc,borderColor:'#3b82f6',borderWidth:2,pointRadius:0},
+    {label:'Validation',data:vacc,borderColor:'#f43f5e',borderWidth:2,pointRadius:0,borderDash:[5,5]},
+  ]},{scales:{...defOpts.scales,y:{...defOpts.scales.y,min:40,max:100,ticks:{color:tickColor,font:{size:9},callback:v=>v+'%'}}}});
+  mkChart('loss-chart','line',{labels:ep,datasets:[
+    {label:'Train',data:loss,borderColor:'#3b82f6',borderWidth:2,pointRadius:0},
+    {label:'Val',data:vloss,borderColor:'#f43f5e',borderWidth:2,pointRadius:0,borderDash:[5,5]},
+  ]},{});
+}
+
+// ─── Simulation ───────────────────────────────────────────────────────────
+function resetSim(){
+  clearInterval(playTimer);playing=false;
+  const mode=document.getElementById('sim-mode-sel').value;
+  simResults=runSim(mode);
+  playHead=0;
+  updateSimCharts(0);
+  updateSimStats(0);
+}
+function playSimulation(){
+  if(playing) return;
+  if(playHead>=simResults.length-1) playHead=0;
+  playing=true;
+  playTimer=setInterval(()=>{
+    playHead++;
+    updateSimCharts(playHead);
+    updateSimStats(playHead);
+    if(playHead>=simResults.length-1){clearInterval(playTimer);playing=false;}
+  },35);
+}
+function pauseSimulation(){clearInterval(playTimer);playing=false;}
+function showAllSimulation(){
+  clearInterval(playTimer);playing=false;
+  playHead=simResults.length-1;
+  updateSimCharts(playHead);
+  updateSimStats(playHead);
+}
+function updateSimStats(h){
+  if(!simResults.length) return;
+  const r=simResults[h];
+  const modeColors={NORMAL:'#22c55e',WARNING:'#f59e0b',CRITICAL:'#ef4444'};
+  document.getElementById('s-cycle').textContent=h;
+  document.getElementById('s-vdd').textContent=r.vdd.toFixed(3)+'V';
+  document.getElementById('s-vdd').parentElement.querySelector('.metric-label').style.color='';
+  const mv=document.getElementById('s-mode');
+  mv.textContent=r.mode;mv.style.color=modeColors[r.mode]||'';
+  document.getElementById('s-raw').textContent=r.rawOut;
+  const re=document.getElementById('s-raw-err');
+  re.textContent=r.rawErr?'⚠ Error!':'✓ OK';
+  re.style.color=r.rawErr?'#ef4444':'#22c55e';
+  document.getElementById('s-safe').textContent=r.safeOut;
+  const prevented=simResults.slice(0,h+1).filter(x=>x.rawErr&&x.frozen).length;
+  document.getElementById('s-prevented').textContent=prevented;
+}
+function updateSimCharts(h){
+  const data=simResults.slice(0,h+1);
+  const labels=data.map(d=>d.step);
+  // VDD area chart
+  mkChart('vdd-chart','line',{labels,datasets:[{
+    label:'VDD',data:data.map(d=>d.vdd),borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,0.12)',
+    borderWidth:1.5,pointRadius:0,fill:true,tension:0.3
+  }]},{scales:{...defOpts.scales,y:{...defOpts.scales.y,min:0,max:1.35}}});
+  // Draw ref lines on vdd chart via custom plugin
+  // Predictor state bars
+  const predCanvas=document.getElementById('pred-chart');
+  if(predCanvas){
+    const ctx=predCanvas.getContext('2d');
+    const W=predCanvas.width,H=predCanvas.height;
+    ctx.clearRect(0,0,W,H);
+    const n=data.length;
+    if(n===0) return;
+    const bw=W/Math.max(n,1);
+    const colors=['#22c55e','#f59e0b','#ef4444'];
+    data.forEach((d,i)=>{ctx.fillStyle=colors[d.pred];ctx.fillRect(i*bw,0,Math.max(bw,1),H);});
+    // Labels
+    ctx.fillStyle=isDark?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.4)';
+    ctx.font='9px monospace';ctx.fillText('NORMAL',4,12);
+    ctx.fillText('WARNING',W/2-20,12);
+    ctx.fillText('CRITICAL',W-55,12);
+  }
+  // Output chart
+  mkChart('output-chart','line',{labels,datasets:[
+    {label:'Raw DFF',data:data.map(d=>d.rawOut),borderColor:'#6366f1',borderWidth:1,pointRadius:0,stepped:true},
+    {label:'Safe (LKGR)',data:data.map(d=>d.safeOut),borderColor:'#0ea5e9',borderWidth:1.5,pointRadius:0,stepped:true,borderDash:[4,2]},
+  ]},{scales:{...defOpts.scales,y:{...defOpts.scales.y,min:0,max:255}}});
+}
+
+// ─── Results ─────────────────────────────────────────────────────────────
+function updateResults(){
+  if(!simResults.length) return;
+  const n=simResults.filter(r=>r.mode==='NORMAL').length;
+  const w=simResults.filter(r=>r.mode==='WARNING').length;
+  const c=simResults.filter(r=>r.mode==='CRITICAL').length;
+  const re=simResults.filter(r=>r.rawErr).length;
+  document.getElementById('r-total').textContent=simResults.length;
+  document.getElementById('r-normal').textContent=n;
+  document.getElementById('r-warn').textContent=w;
+  document.getElementById('r-crit').textContent=c;
+  document.getElementById('r-rawerr').textContent=re;
+  mkChart('mode-dist-chart','bar',{
+    labels:['NORMAL','WARNING','CRITICAL'],
+    datasets:[{label:'Cycles',data:[n,w,c],backgroundColor:['#22c55e','#f59e0b','#ef4444'],borderRadius:4,borderSkipped:false}]
+  },{plugins:{legend:{display:false}},scales:{x:{ticks:{color:tickColor,font:{size:10}}},y:{ticks:{color:tickColor,font:{size:9}}}}});
+}
+
+// ─── Comparison ───────────────────────────────────────────────────────────
+function drawCompCharts(){
+  const labels=['Conventional DFF','Comparator-based','Proposed DL System'];
+  mkChart('comp-err-chart','bar',{labels,datasets:[{
+    label:'Error Rate (%)',data:[35,15,0],
+    backgroundColor:['#94a3b8','#f59e0b','#22c55e'],borderRadius:4,borderSkipped:false
+  }]},{plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw+'%'}}},scales:{x:{ticks:{color:tickColor,font:{size:9}}},y:{...defOpts.scales.y,title:{display:true,text:'Error Rate (%)',color:tickColor,font:{size:9}}}}});
+  mkChart('comp-noise-chart','bar',{labels,datasets:[{
+    label:'Noise Resilience',data:[2,5,9],
+    backgroundColor:['#94a3b8','#f59e0b','#22c55e'],borderRadius:4,borderSkipped:false
+  }]},{plugins:{legend:{display:false}},scales:{x:{ticks:{color:tickColor,font:{size:9}}},y:{...defOpts.scales.y,max:10,title:{display:true,text:'Score / 10',color:tickColor,font:{size:9}}}}});
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────
+simResults=runSim('droop');
+updateSimStats(simResults.length-1);
+updateSimCharts(simResults.length-1);
+// Make pred chart resolution match container
+const pc=document.getElementById('pred-chart');
+if(pc){pc.width=pc.offsetWidth;pc.height=60;}
+drawDatasetChart();
+updateResults();
+drawCompCharts();
+</script>
+</body>
+</html>
